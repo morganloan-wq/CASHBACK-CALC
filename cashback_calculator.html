@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capital on Tap Cashback Estimator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font import */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc; /* Light background for professionalism */
+        }
+        /* Style for the calculation card */
+        .card {
+            box-shadow: 0 10px 30px rgba(4, 4, 20, 0.08);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        
+        /* Capital on Tap Primary Accent: Bright Sun Yellow (#FED142) */
+        .cot-yellow {
+            background-color: #FED142; 
+            color: #161616; /* Dark text for contrast */
+            border-color: #fce38d;
+        }
+        .cot-yellow:hover {
+            background-color: #e6b931; /* Slightly darker yellow for hover */
+        }
+        
+        /* Ensure placeholder text is distinct */
+        input::placeholder {
+            color: #9ca3af; /* A medium gray for good contrast */
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 flex items-center justify-center min-h-screen">
+
+    <div class="card w-full max-w-lg bg-white p-6 sm:p-10 rounded-xl">
+        
+        <!-- Header Section -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-800 mb-2">
+                Your Business Cashback Potential
+            </h1>
+            <p class="text-gray-600 text-lg">
+                See how much you could earn back with the Capital on Tap Business Credit Card.
+            </p>
+        </header>
+
+        <!-- Input Form -->
+        <div class="space-y-6">
+            <div class="relative">
+                <label for="monthlySpend" class="block text-sm font-medium text-gray-700 mb-2">
+                    Monthly Business Spend (£ / $) <!-- FIXED: Changed LaTeX to actual symbols -->
+                </label>
+                <div class="mt-1 relative rounded-lg shadow-sm">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <span class="text-gray-500 text-xl font-bold">
+                            £ <!-- FIXED: Changed LaTeX to £ -->
+                        </span>
+                    </div>
+                    <input type="number" id="monthlySpend" placeholder="e.g., 10000" min="0" 
+                           class="block w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg text-lg text-gray-800 focus:ring-[#FED142] focus:border-[#FED142] transition duration-150"
+                           oninput="this.value = this.value.replace(/[^0-9.]/g, '');">
+                </div>
+                <p id="errorMsg" class="text-sm text-red-500 mt-2 hidden">Please enter a valid monthly spend amount.</p>
+            </div>
+
+            <!-- Custom Yellow Button -->
+            <button id="calculateBtn" onclick="calculateCashback()" 
+                    class="cot-yellow w-full flex justify-center py-3 px-4 rounded-lg shadow-lg text-lg font-semibold border-2 border-transparent transition duration-200 ease-in-out transform hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-800">
+                Calculate My Cashback
+            </button>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="results" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Your 1% Cashback Estimate</h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                
+                <!-- Monthly Cashback Card (Yellow Accent) -->
+                <div class="bg-yellow-50 p-5 rounded-xl border border-yellow-200">
+                    <p class="text-sm font-medium text-yellow-700">Monthly Cashback</p>
+                    <p id="monthlyResult" class="text-3xl font-extrabold text-gray-800 mt-1">
+                        £0.00 <!-- Displayed currency is handled by JS formatter, but hardcoding for initial state -->
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">Based on 1% of your spend.</p>
+                </div>
+
+                <!-- Annual Cashback Card (Green/Success Accent) -->
+                <div class="bg-green-50 p-5 rounded-xl border border-green-200">
+                    <p class="text-sm font-medium text-green-700">Estimated Annual Cashback</p>
+                    <p id="annualResult" class="text-3xl font-extrabold text-gray-800 mt-1">
+                        £0.00 <!-- Displayed currency is handled by JS formatter, but hardcoding for initial state -->
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">Potential savings over 12 months.</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer class="mt-10 pt-6 border-t border-gray-200 text-center text-sm text-gray-500">
+            <p>Ready to start earning? Talk to me about your application today.</p>
+        </footer>
+
+    </div>
+
+    <script>
+        // Use a function to format the number as currency
+        const formatter = new Intl.NumberFormat('en-GB', {
+            style: 'currency',
+            currency: 'GBP', // Default to GBP, which uses the £ symbol
+            minimumFractionDigits: 2,
+        });
+
+        // Main calculation logic
+        function calculateCashback() {
+            const spendInput = document.getElementById('monthlySpend');
+            const resultsDiv = document.getElementById('results');
+            const monthlyResult = document.getElementById('monthlyResult');
+            const annualResult = document.getElementById('annualResult');
+            const errorMsg = document.getElementById('errorMsg');
+
+            // 1. Get and validate input
+            const monthlySpend = parseFloat(spendInput.value);
+
+            if (isNaN(monthlySpend) || monthlySpend < 0 || spendInput.value.trim() === '') {
+                errorMsg.classList.remove('hidden');
+                resultsDiv.classList.add('hidden');
+                spendInput.classList.add('border-red-500');
+                return;
+            } else {
+                errorMsg.classList.add('hidden');
+                spendInput.classList.remove('border-red-500');
+            }
+
+            // 2. Perform calculations
+            const cashbackRate = 0.01; // 1%
+            const monthlyCashback = monthlySpend * cashbackRate;
+            const annualCashback = monthlyCashback * 12;
+
+            // 3. Display results
+            monthlyResult.textContent = formatter.format(monthlyCashback);
+            annualResult.textContent = formatter.format(annualCashback);
+            
+            // Show the results section
+            resultsDiv.classList.remove('hidden');
+
+            // Optionally scroll to results on mobile
+            if (window.innerWidth < 640) {
+                resultsDiv.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+        
+        // Initialize with default focus
+        window.onload = function() {
+            document.getElementById('monthlySpend').focus();
+        };
+    </script>
+</body>
+</html>
